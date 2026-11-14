@@ -48,6 +48,7 @@ func NuplotBoxPlot() *nu.Command {
 				flags.ColorTheme,
 				flags.Fitted,
 				flags.Verbose,
+				flags.OutFile,
 			},
 			InputOutputTypes: []nu.InOutTypes{
 				{In: types.Table(types.RecordDef{}), Out: types.Nothing()},
@@ -77,7 +78,7 @@ func NuplotBoxPlot() *nu.Command {
 
 func nuplotBoxPlotHandler(ctx context.Context, call *nu.ExecCommand) error {
 	checkVerboseFlag(call)
-	return handleCommandInput(call, plotBoxPlot)
+	return handleCommandInput(ctx, call, plotBoxPlot)
 }
 
 func createBoxPlotDataValue(data []float64) ([]float64, error) {
@@ -168,7 +169,7 @@ func boxplotReadInputListItem(listItem []nu.Value, seriesHelper BoxPlotSeriesHel
 	return
 }
 
-func plotBoxPlot(input any, call *nu.ExecCommand) error {
+func plotBoxPlot(ctx context.Context, input any, call *nu.ExecCommand) error {
 	seriesHelper := make(BoxPlotSeriesHelper)
 	var xSeries []any = nil
 
@@ -248,5 +249,10 @@ func plotBoxPlot(input any, call *nu.ExecCommand) error {
 
 	setPageTitle(call, &boxplot.BaseConfiguration)
 
-	return renderChart(func(f *os.File) error { return boxplot.Render(f) })
+	return renderChart(
+		ctx,
+		call,
+		getStringFlag(call, "outfile", ""),
+		func(f *os.File) error { return boxplot.Render(f) },
+	)
 }

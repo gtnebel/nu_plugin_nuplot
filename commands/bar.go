@@ -41,6 +41,7 @@ func NuplotBar() *nu.Command {
 				flags.Height,
 				flags.ColorTheme,
 				flags.Verbose,
+				flags.OutFile,
 			},
 			InputOutputTypes: []nu.InOutTypes{
 				{In: types.Table(types.RecordDef{}), Out: types.Nothing()},
@@ -62,10 +63,10 @@ func NuplotBar() *nu.Command {
 
 func nuplotBarHandler(ctx context.Context, call *nu.ExecCommand) error {
 	checkVerboseFlag(call)
-	return handleCommandInput(call, plotBar)
+	return handleCommandInput(ctx, call, plotBar)
 }
 
-func plotBar(input any, call *nu.ExecCommand) error {
+func plotBar(ctx context.Context, input any, call *nu.ExecCommand) error {
 	series := make(BarDataSeries)
 
 	// TODO: When the cell path parsing bug is fixed, this flag can be made to
@@ -166,5 +167,10 @@ func plotBar(input any, call *nu.ExecCommand) error {
 
 	setPageTitle(call, &bar.BaseConfiguration)
 
-	return renderChart(func(f *os.File) error { return bar.Render(f) })
+	return renderChart(
+		ctx,
+		call,
+		getStringFlag(call, "outfile", ""),
+		func(f *os.File) error { return bar.Render(f) },
+	)
 }

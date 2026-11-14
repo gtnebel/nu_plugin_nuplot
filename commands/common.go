@@ -3,10 +3,12 @@
 package commands
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -26,7 +28,7 @@ import (
 
 // Handler function that implements the output of a specific plot.
 // This type is used in the [handleCommandInput] function.
-type PlotHandlerFunc = func(any, *nu.ExecCommand) error
+type PlotHandlerFunc = func(context.Context, any, *nu.ExecCommand) error
 
 // Default name of a series if no other name is given.
 const DefaultSeries = "Items"
@@ -200,14 +202,14 @@ func checkVerboseFlag(call *nu.ExecCommand) {
 // This is the top level handler function that is called from the [nu.Command].
 // The function analyzes, in which format the input values are given and than
 // calls the provided plotFunc [PlotHandlerFunc] function.
-func handleCommandInput(call *nu.ExecCommand, plotFunc PlotHandlerFunc) error {
+func handleCommandInput(ctx context.Context, call *nu.ExecCommand, plotFunc PlotHandlerFunc) error {
 	switch in := call.Input.(type) {
 	case nil:
 		slog.Debug("handleCommandInput: Input is nil")
 		return nil
 	case nu.Value:
 		slog.Debug("handleCommandInput: Input is nu.Value")
-		return plotFunc(in.Value, call)
+		return plotFunc(ctx, in.Value, call)
 	case <-chan nu.Value:
 		slog.Debug("handleCommandInput: Input is <-chan nu.Value")
 		inValues := make([]nu.Value, 0)
@@ -216,7 +218,7 @@ func handleCommandInput(call *nu.ExecCommand, plotFunc PlotHandlerFunc) error {
 			inValues = append(inValues, v)
 		}
 
-		return plotFunc(inValues, call)
+		return plotFunc(ctx, inValues, call)
 	case io.Reader:
 		slog.Debug("handleCommandInput: Input is io.Reader")
 		// decoder wants io.ReadSeeker so we need to read to buf.
@@ -319,17 +321,34 @@ func setPageTitle(call *nu.ExecCommand, chart *charts.BaseConfiguration) {
 	chart.PageTitle = title
 }
 
-// Helper function that wraps the creation of the temporary file the chart is
-// saved into and than opening the file in the web browser. The renderHandler
-// function performs the actual plotting of the chart.
-func renderChart(renderHandler func(f *os.File) error) error {
-	chartFile, _ := os.CreateTemp("", "chart-*.html")
+// Helper function that wraps the creation of the chart file and the rendering of the chart.
+// The renderHandler function performs the actual plotting of the chart.
+func renderChart(ctx context.Context, call *nu.ExecCommand, filename string, renderHandler func(f *os.File) error) error {
+	var chartFile *os.File
+	var err error
+
+	if filename != "" {
+		if !filepath.IsAbs(filename) {
+			currentDir, err := call.GetCurrentDir(ctx)
+			if err != nil {
+				return fmt.Errorf("get Nushell working directory: %w", err)
+			}
+			filename = filepath.Join(currentDir, filename)
+		}
+		chartFile, err = os.Create(filename)
+	} else {
+		chartFile, err = os.CreateTemp("", "chart-*.html")
+	}
+	if err != nil {
+		return err
+	}
 	chartFileName := chartFile.Name()
 	slog.Debug("plotLine: Rendering output", "filename", chartFileName)
-	err := renderHandler(chartFile)
+	err = renderHandler(chartFile)
 	defer chartFile.Close()
 
-	if err == nil {
+	// Only open in browser, is no filename was given.
+	if err == nil && filename == "" {
 		browser.OpenFile(chartFileName)
 	}
 

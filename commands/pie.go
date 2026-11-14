@@ -38,6 +38,7 @@ func NuplotPie() *nu.Command {
 				flags.Height,
 				flags.ColorTheme,
 				flags.Verbose,
+				flags.OutFile,
 			},
 			InputOutputTypes: []nu.InOutTypes{
 				{In: types.Record(types.RecordDef{}), Out: types.Nothing()},
@@ -57,10 +58,10 @@ func NuplotPie() *nu.Command {
 
 func nuplotPieHandler(ctx context.Context, call *nu.ExecCommand) error {
 	checkVerboseFlag(call)
-	return handleCommandInput(call, plotPie)
+	return handleCommandInput(ctx, call, plotPie)
 }
 
-func plotPie(input any, call *nu.ExecCommand) error {
+func plotPie(ctx context.Context, input any, call *nu.ExecCommand) error {
 	series := make(PieDataSeries)
 
 	seriesName := getStringFlag(call, flags.Title.Long, "Items")
@@ -123,5 +124,10 @@ func plotPie(input any, call *nu.ExecCommand) error {
 
 	setPageTitle(call, &pie.BaseConfiguration)
 
-	return renderChart(func(f *os.File) error { return pie.Render(f) })
+	return renderChart(
+		ctx,
+		call,
+		getStringFlag(call, "outfile", ""),
+		func(f *os.File) error { return pie.Render(f) },
+	)
 }

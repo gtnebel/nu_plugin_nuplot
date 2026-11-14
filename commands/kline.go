@@ -42,6 +42,7 @@ func NuplotKline() *nu.Command {
 				flags.ColorTheme,
 				flags.Fitted,
 				flags.Verbose,
+				flags.OutFile,
 			},
 			InputOutputTypes: []nu.InOutTypes{
 				{In: types.List(types.Table(types.RecordDef{})), Out: types.Nothing()},
@@ -69,7 +70,7 @@ func NuplotKline() *nu.Command {
 
 func nuplotKlineHandler(ctx context.Context, call *nu.ExecCommand) error {
 	checkVerboseFlag(call)
-	return handleCommandInput(call, plotKline)
+	return handleCommandInput(ctx, call, plotKline)
 }
 
 func buildKlineDataValue(data []float64) opts.KlineData {
@@ -178,7 +179,7 @@ func klineReadInputListItem(listItem []nu.Value, klineSeries KlineDataSeries, xA
 	return
 }
 
-func plotKline(input any, call *nu.ExecCommand) error {
+func plotKline(ctx context.Context, input any, call *nu.ExecCommand) error {
 	series := make(KlineDataSeries)
 	var xSeries []any = nil
 
@@ -232,5 +233,10 @@ func plotKline(input any, call *nu.ExecCommand) error {
 
 	setPageTitle(call, &kline.BaseConfiguration)
 
-	return renderChart(func(f *os.File) error { return kline.Render(f) })
+	return renderChart(
+		ctx,
+		call,
+		getStringFlag(call, "outfile", ""),
+		func(f *os.File) error { return kline.Render(f) },
+	)
 }

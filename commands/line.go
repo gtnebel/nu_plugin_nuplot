@@ -40,6 +40,7 @@ func NuplotLine() *nu.Command {
 				flags.ColorTheme,
 				flags.Fitted,
 				flags.Verbose,
+				flags.OutFile,
 			},
 			InputOutputTypes: []nu.InOutTypes{
 				{In: types.Table(types.RecordDef{}), Out: types.Nothing()},
@@ -61,10 +62,10 @@ func NuplotLine() *nu.Command {
 
 func nuplotLineHandler(ctx context.Context, call *nu.ExecCommand) error {
 	checkVerboseFlag(call)
-	return handleCommandInput(call, plotLine)
+	return handleCommandInput(ctx, call, plotLine)
 }
 
-func plotLine(input any, call *nu.ExecCommand) error {
+func plotLine(ctx context.Context, input any, call *nu.ExecCommand) error {
 	series := make(LineDataSeries)
 
 	// TODO: When the cell path parsing bug is fixed, this flag can be made to
@@ -165,5 +166,10 @@ func plotLine(input any, call *nu.ExecCommand) error {
 
 	setPageTitle(call, &line.BaseConfiguration)
 
-	return renderChart(func(f *os.File) error { return line.Render(f) })
+	return renderChart(
+		ctx,
+		call,
+		getStringFlag(call, "outfile", ""),
+		func(f *os.File) error { return line.Render(f) },
+	)
 }

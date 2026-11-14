@@ -108,4 +108,14 @@ var (
 		VarId:    0,
 		Default:  nil,
 	}
+
+	OutFile = nu.Flag{
+		Long:     "outfile",
+		Short:    'o',
+		Shape:    syntaxshape.String(),
+		Required: false,
+		Desc:     "If set, the chart will be saved to the specified file path.",
+		VarId:    0,
+		Default:  nil,
+	}
 )
