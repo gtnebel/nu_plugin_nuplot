@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"slices"
 
 	"github.com/go-echarts/go-echarts/v2/charts"
 	"github.com/go-echarts/go-echarts/v2/opts"
@@ -90,10 +91,19 @@ func plotBar(ctx context.Context, input any, call *nu.ExecCommand) error {
 					xAxisName = autoSetXaxis(itemValue, xAxisName)
 				}
 
-				for k, v := range itemValue {
+				// Sort the Keys of the record because iterating over the record keys
+				// does not guarantee a consistent order.
+				keys := make([]string, 0, len(itemValue))
+				for k := range itemValue {
+					keys = append(keys, k)
+				}
+				slices.Sort(keys)
+
+				for _, k := range keys {
 					if k == xAxisName {
 						continue
 					}
+					v := itemValue[k]
 
 					_, ok1 := v.Value.(int64)
 					_, ok2 := v.Value.(float64)

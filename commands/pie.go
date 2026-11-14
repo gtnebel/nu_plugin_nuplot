@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"slices"
 
 	"github.com/go-echarts/go-echarts/v2/charts"
 	"github.com/go-echarts/go-echarts/v2/opts"
@@ -97,7 +98,16 @@ func plotPie(ctx context.Context, input any, call *nu.ExecCommand) error {
 			}
 		}
 	case nu.Record:
-		for k, v := range inputValue {
+		// Sort the Keys of the record because iterating over the record keys
+		// does not guarantee a consistent order.
+		keys := make([]string, 0, len(inputValue))
+		for k := range inputValue {
+			keys = append(keys, k)
+		}
+		slices.Sort(keys)
+
+		for _, k := range keys {
+			v := inputValue[k]
 			_, ok1 := v.Value.(int64)
 			_, ok2 := v.Value.(float64)
 			if ok1 || ok2 {

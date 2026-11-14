@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"slices"
 
 	"github.com/go-echarts/go-echarts/v2/charts"
 	"github.com/go-echarts/go-echarts/v2/opts"
@@ -123,10 +124,19 @@ func klineReadInputListItem(listItem []nu.Value, klineSeries KlineDataSeries, xA
 				xAxisName = autoSetXaxis(itemValue, xAxisName)
 			}
 
-			for k, v := range itemValue {
+			// Sort the Keys of the record because iterating over the record keys
+			// does not guarantee a consistent order.
+			keys := make([]string, 0, len(itemValue))
+			for k := range itemValue {
+				keys = append(keys, k)
+			}
+			slices.Sort(keys)
+
+			for _, k := range keys {
 				if k == xAxisName {
 					continue
 				}
+				v := itemValue[k]
 
 				items := getSeries(series, k)
 				if float64Val, err := ValueToFloat64(v); err == nil {
