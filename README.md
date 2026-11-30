@@ -27,6 +27,7 @@ table shows which `nuplot` releases are compatible to which `nushell` version.
 | [0.2.6](https://github.com/gtnebel/nu_plugin_nuplot/releases/tag/v0.2.6) | 0.113.0         |
 | [0.2.7](https://github.com/gtnebel/nu_plugin_nuplot/releases/tag/v0.2.7) | 0.114.0         |
 | [0.2.8](https://github.com/gtnebel/nu_plugin_nuplot/releases/tag/v0.2.8) | 0.116.0         |
+| [0.3.0](https://github.com/gtnebel/nu_plugin_nuplot/releases/tag/v0.3.0) | 0.117.0         |
 
 ## Features
 
