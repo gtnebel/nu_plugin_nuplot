@@ -40,6 +40,7 @@ table shows which `nuplot` releases are compatible to which `nushell` version.
   - Kline chart
 - Chart title, size and color theme can be adjusted
 - Configure, which series is used for the x-axis
+- Optionally export the chart to a html file
 
 ## Examples
 
